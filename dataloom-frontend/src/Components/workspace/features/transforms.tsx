@@ -47,6 +47,7 @@ import SplitColumnForm from "../../forms/SplitColumnForm";
 import ConcatColumnsForm from "../../forms/ConcatColumnsForm";
 import BinNumericForm from "../../forms/BinNumericForm";
 import EncodeCategoricalForm from "../../forms/EncodeCategoricalForm";
+import RoundNumericForm from "../../forms/RoundNumericForm";
 import { registerFeature } from "../featureRegistry";
 
 /**
@@ -86,6 +87,7 @@ registerFeature({
       title: "Encode Categorical",
       component: EncodeCategoricalForm,
     },
+    { name: "RoundNumericForm", title: "Round Numeric", component: RoundNumericForm },
   ],
   menu: [
     // Data ▸ Transform
@@ -319,6 +321,17 @@ registerFeature({
       disabledInPreview: true,
       activePanel: "EncodeCategoricalForm",
       hover: "Encode categorical values using one-hot, label, or frequency encoding.",
+    },
+    {
+      ribbon: "Data",
+      group: "Transform",
+      order: 20,
+      label: "Round",
+      icon: LuGauge,
+      action: { togglePanel: "RoundNumericForm" },
+      disabledInPreview: true,
+      activePanel: "RoundNumericForm",
+      hover: "Round, floor, ceil, or truncate numeric column values.",
     },
     // Data ▸ Query
     {
