@@ -61,12 +61,46 @@ class TestMathTransformFunctions:
         res_sqrt = math_transform(res_abs, column="num", func="sqrt")
         assert res_sqrt["num"].tolist() == [2.0, 3.0, 4.0]
 
+    @pytest.mark.parametrize(
+        ("dtype", "min_val", "expected_dtype"),
+        [
+            ("int8", -128, "int64"),
+            ("int16", -32768, "int64"),
+            ("int32", -2147483648, "int64"),
+            ("Int8", -128, "Int64"),
+            ("Int16", -32768, "Int64"),
+            ("Int32", -2147483648, "Int64"),
+        ],
+    )
+    def test_abs_small_signed_int_min_widens_instead_of_overflowing(
+        self, dtype: str, min_val: int, expected_dtype: str
+    ):
+        """Verify abs widens small signed integer columns containing their minimum to 64-bit."""
+        values = [min_val, -5, 3] if dtype[0].islower() else [min_val, pd.NA, 3]
+        df = pd.DataFrame({"val": pd.Series(values, dtype=dtype)})
+        res = math_transform(df, column="val", func="abs")
+        assert str(res["val"].dtype) == expected_dtype
+        assert res["val"].iloc[0] == abs(min_val)
+        assert res["val"].iloc[2] == 3
+        if dtype[0].islower():
+            assert res["val"].iloc[1] == 5
+        else:
+            assert pd.isna(res["val"].iloc[1])
+
+    def test_abs_small_signed_int_without_min_preserves_dtype(self):
+        """Verify abs keeps compact integer dtype when the dtype minimum is absent."""
+        df = pd.DataFrame({"val": pd.Series([-5, 3], dtype="int8")})
+        res = math_transform(df, column="val", func="abs")
+        assert str(res["val"].dtype) == "int8"
+        assert res["val"].tolist() == [5, 3]
+
     def test_abs_int64_min_raises_transformation_error(self):
         """Verify absolute value on INT64_MIN (-9223372036854775808) raises TransformationError to prevent overflow."""
         int64_min = -9223372036854775808
-        df = pd.DataFrame({"val": pd.Series([int64_min, -42, 100], dtype="int64")})
-        with pytest.raises(TransformationError, match="overflows 64-bit signed integer"):
-            math_transform(df, column="val", func="abs")
+        for dtype in ("int64", "Int64"):
+            df = pd.DataFrame({"val": pd.Series([int64_min, -42, 100], dtype=dtype)})
+            with pytest.raises(TransformationError, match="overflows 64-bit signed integer"):
+                math_transform(df, column="val", func="abs")
 
         # Standard int64 without INT64_MIN retains integer dtype
         df_safe = pd.DataFrame({"val": pd.Series([-42, 100], dtype="int64")})
